@@ -92,18 +92,14 @@ jobs:
       matrix:
         include:
           - rid: osx-arm64
-            os: macos-latest
             ext: tar.gz
           - rid: osx-x64
-            os: macos-latest
             ext: tar.gz
           - rid: linux-x64
-            os: ubuntu-latest
             ext: tar.gz
           - rid: win-x64
-            os: windows-latest
             ext: zip
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -147,10 +143,10 @@ jobs:
 
       - name: Package zip
         if: matrix.ext == 'zip'
-        shell: pwsh
+        shell: bash
         run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Compress-Archive -Path "publish/${{ matrix.rid }}/*" -DestinationPath "dist/project-dashboard-${{ steps.ver.outputs.version }}-${{ matrix.rid }}.zip"
+          mkdir -p dist
+          (cd "publish/${{ matrix.rid }}" && zip -r "../../dist/project-dashboard-${{ steps.ver.outputs.version }}-${{ matrix.rid }}.zip" .)
 
       - name: Upload binary archive
         uses: actions/upload-artifact@v4
