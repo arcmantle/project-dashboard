@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0f141d" />
+    <meta name="theme-color" content="#141b27" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Projects" />
@@ -107,7 +107,7 @@
         var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
         document.documentElement.dataset.theme = theme;
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', theme === 'light' ? '#f0f4f9' : '#0f141d');
+        if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#141b27');
       })();
     </script>
   </head>

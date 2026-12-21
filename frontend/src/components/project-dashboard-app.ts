@@ -371,7 +371,7 @@ export class ProjectDashboardApp extends LitElement {
     localStorage.setItem('pd-theme', this.theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', this.theme === 'light' ? '#f0f4f9' : '#0f141d');
+      meta.setAttribute('content', this.theme === 'light' ? '#ffffff' : '#141b27');
     }
   }
 

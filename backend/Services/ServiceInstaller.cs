@@ -191,7 +191,11 @@ public static class ServiceInstaller
         var domain = $"gui/{uid}";
 
         // Unload existing service if present.
-        RunCommand("launchctl", $"bootout {domain}/{MacLabel}");
+        var (bootoutCode, _) = RunCommand("launchctl", $"bootout {domain}/{MacLabel}");
+        if (bootoutCode == 0)
+        {
+            Thread.Sleep(500);
+        }
 
         File.WriteAllText(plistPath, plist);
 
