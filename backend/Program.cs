@@ -3,6 +3,20 @@ using System.Text.Json.Serialization;
 using ProjectDashboard.Api.Models;
 using ProjectDashboard.Api.Services;
 
+if (args.Length > 0)
+{
+    if (args[0].Equals("service", StringComparison.OrdinalIgnoreCase))
+    {
+        return ServiceInstaller.Handle(args);
+    }
+
+    if (args[0] is "--help" or "-h")
+    {
+        ServiceInstaller.PrintUsage();
+        return 0;
+    }
+}
+
 var webRootPath = Directory.Exists(Path.Combine(AppContext.BaseDirectory, "wwwroot"))
     ? Path.Combine(AppContext.BaseDirectory, "wwwroot")
     : Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
@@ -374,4 +388,5 @@ api.MapGet("/ssh/hosts", (FileSystemService fs) =>
 app.MapFallbackToFile("index.html");
 
 app.Run();
+return 0;
 

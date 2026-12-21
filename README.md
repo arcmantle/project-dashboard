@@ -18,6 +18,11 @@ Standalone PWA to organize local folders, workspace files, and SSH targets as ca
 ```bash
 dotnet tool install -g Arcmantle.ProjectDashboard
 project-dashboard
+
+# Optional: auto-start in the background at login (macOS, Windows, Linux)
+project-dashboard service install
+project-dashboard service status
+project-dashboard service uninstall
 ```
 
 Override the port with `--port <number>` or `ASPNETCORE_URLS`.
