@@ -40,6 +40,7 @@ export class ProjectDashboardApp extends LitElement {
 
   @state() private draggedGroupId: string | null = null;
   @state() private dragOverGroupId: string | null = null;
+  @state() private dragOverGroupPosition: 'before' | 'after' | null = null;
   @state() private draggedProjectId: string | null = null;
   @state() private dragOverProjectId: string | null = null;
   @state() private dragOverDropGroupId: string | null = null;
@@ -195,17 +196,32 @@ export class ProjectDashboardApp extends LitElement {
     }
 
     .group {
+      position: relative;
       margin-bottom: 32px;
-      border-radius: 10px;
-      transition: opacity 0.14s ease, box-shadow 0.14s ease;
+      transition: opacity 0.14s ease;
     }
 
     .group.dragging {
       opacity: 0.45;
     }
 
-    .group.group-drop-target {
-      box-shadow: 0 -3px 0 0 var(--accent);
+    .group.group-drop-before::before,
+    .group.group-drop-after::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--accent);
+      pointer-events: none;
+    }
+
+    .group.group-drop-before::before {
+      top: -12px;
+    }
+
+    .group.group-drop-after::after {
+      bottom: -16px;
     }
 
     .group-header {
@@ -595,6 +611,7 @@ export class ProjectDashboardApp extends LitElement {
   private clearDragState() {
     this.draggedGroupId = null;
     this.dragOverGroupId = null;
+    this.dragOverGroupPosition = null;
     this.draggedProjectId = null;
     this.dragOverProjectId = null;
     this.dragOverDropGroupId = null;
@@ -610,26 +627,50 @@ export class ProjectDashboardApp extends LitElement {
   }
 
   private onGroupDragOver(e: DragEvent, targetGroupId: string) {
-    if (this.draggedGroupId && this.draggedGroupId !== targetGroupId) {
-      e.preventDefault();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-      this.dragOverGroupId = targetGroupId;
+    if (!this.draggedGroupId) return;
+    e.preventDefault();
+    if (this.draggedGroupId === targetGroupId) {
+      this.dragOverGroupId = null;
+      this.dragOverGroupPosition = null;
+      return;
+    }
+
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const pos: 'before' | 'after' = e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+    this.dragOverGroupId = targetGroupId;
+    this.dragOverGroupPosition = pos;
+  }
+
+  private onGroupDragLeave(e: DragEvent, targetGroupId: string) {
+    const current = e.currentTarget as HTMLElement;
+    const related = e.relatedTarget as Node | null;
+    if (related && current.contains(related)) return;
+    if (this.dragOverGroupId === targetGroupId) {
+      this.dragOverGroupId = null;
+      this.dragOverGroupPosition = null;
     }
   }
 
   private async onGroupDrop(e: DragEvent, targetGroupId: string) {
-    if (!this.draggedGroupId || this.draggedGroupId === targetGroupId) return;
+    if (!this.draggedGroupId) return;
     e.preventDefault();
-
-    const ordered = [...this.groups];
-    const fromIdx = ordered.findIndex((g) => g.id === this.draggedGroupId);
-    const toIdx = ordered.findIndex((g) => g.id === targetGroupId);
+    const draggedId = this.draggedGroupId;
+    const position = this.dragOverGroupPosition ?? 'before';
     this.clearDragState();
 
-    if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+    if (draggedId === targetGroupId) return;
+
+    const ordered = [...this.groups];
+    const fromIdx = ordered.findIndex((g) => g.id === draggedId);
+    if (fromIdx < 0) return;
 
     const [moved] = ordered.splice(fromIdx, 1);
-    ordered.splice(toIdx, 0, moved);
+    const targetIdx = ordered.findIndex((g) => g.id === targetGroupId);
+    if (targetIdx < 0) return;
+
+    const insertIdx = position === 'after' ? targetIdx + 1 : targetIdx;
+    ordered.splice(insertIdx, 0, moved);
     this.groups = ordered.map((g, idx) => ({ ...g, order: idx }));
 
     try {
@@ -651,12 +692,26 @@ export class ProjectDashboardApp extends LitElement {
   }
 
   private onProjectDragOver(e: DragEvent, targetProject: ProjectView) {
-    if (!this.draggedProjectId || this.draggedProjectId === targetProject.id) return;
+    if (!this.draggedProjectId) return;
     e.preventDefault();
     e.stopPropagation();
+    if (this.draggedProjectId === targetProject.id) {
+      this.dragOverProjectId = null;
+      this.dragOverDropGroupId = null;
+      return;
+    }
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
     this.dragOverProjectId = targetProject.id;
     this.dragOverDropGroupId = null;
+  }
+
+  private onProjectDragLeave(e: DragEvent, targetProjectId: string) {
+    const current = e.currentTarget as HTMLElement;
+    const related = e.relatedTarget as Node | null;
+    if (related && current.contains(related)) return;
+    if (this.dragOverProjectId === targetProjectId) {
+      this.dragOverProjectId = null;
+    }
   }
 
   private onGroupProjectsDragOver(e: DragEvent, groupId: string) {
@@ -664,6 +719,15 @@ export class ProjectDashboardApp extends LitElement {
     e.preventDefault();
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
     this.dragOverDropGroupId = groupId;
+  }
+
+  private onGroupProjectsDragLeave(e: DragEvent, groupId: string) {
+    const current = e.currentTarget as HTMLElement;
+    const related = e.relatedTarget as Node | null;
+    if (related && current.contains(related)) return;
+    if (this.dragOverDropGroupId === groupId) {
+      this.dragOverDropGroupId = null;
+    }
   }
 
   private async onProjectDropOnCard(e: DragEvent, targetProject: ProjectView) {
@@ -853,13 +917,18 @@ export class ProjectDashboardApp extends LitElement {
                   return null;
                 }
 
+                const groupDropClass =
+                  this.dragOverGroupId === group.id
+                    ? this.dragOverGroupPosition === 'after'
+                      ? 'group-drop-after'
+                      : 'group-drop-before'
+                    : '';
+
                 return html`
                   <section
-                    class="group ${this.draggedGroupId === group.id ? 'dragging' : ''} ${this
-                      .dragOverGroupId === group.id
-                      ? 'group-drop-target'
-                      : ''}"
+                    class="group ${this.draggedGroupId === group.id ? 'dragging' : ''} ${groupDropClass}"
                     @dragover=${(e: DragEvent) => this.onGroupDragOver(e, group.id)}
+                    @dragleave=${(e: DragEvent) => this.onGroupDragLeave(e, group.id)}
                     @drop=${(e: DragEvent) => this.onGroupDrop(e, group.id)}
                     @dragend=${this.clearDragState}
                   >
@@ -951,6 +1020,8 @@ export class ProjectDashboardApp extends LitElement {
                                 : ''}"
                               @dragover=${(e: DragEvent) =>
                                 this.onGroupProjectsDragOver(e, group.id)}
+                              @dragleave=${(e: DragEvent) =>
+                                this.onGroupProjectsDragLeave(e, group.id)}
                               @drop=${(e: DragEvent) => this.onProjectDropOnGroup(e, group.id)}
                             >
                               ${items.map(
@@ -966,6 +1037,8 @@ export class ProjectDashboardApp extends LitElement {
                                       this.onProjectDragStart(e, project.id)}
                                     @dragover=${(e: DragEvent) =>
                                       this.onProjectDragOver(e, project)}
+                                    @dragleave=${(e: DragEvent) =>
+                                      this.onProjectDragLeave(e, project.id)}
                                     @drop=${(e: DragEvent) =>
                                       this.onProjectDropOnCard(e, project)}
                                     @dragend=${this.clearDragState}
@@ -990,6 +1063,8 @@ export class ProjectDashboardApp extends LitElement {
                                 : ''}"
                               @dragover=${(e: DragEvent) =>
                                 this.onGroupProjectsDragOver(e, group.id)}
+                              @dragleave=${(e: DragEvent) =>
+                                this.onGroupProjectsDragLeave(e, group.id)}
                               @drop=${(e: DragEvent) => this.onProjectDropOnGroup(e, group.id)}
                             >
                               No projects in "${group.name}". Click <strong>+ Project</strong> or
