@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f141d" />
+    <title>Project Dashboard — Standalone PWA for Local, Workspace, and SSH Projects</title>
+    <meta
+      name="description"
+      content="Standalone installable PWA with a local .NET backend to organize folders, workspace files, and SSH targets as cards and open them in VS Code or any editor."
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg-app: #0f141d;
+        --bg-topbar: rgba(20, 27, 39, 0.85);
+        --bg-surface: #1b2433;
+        --bg-elevated: #243145;
+        --bg-hover: #2e3d55;
+        --bg-code: #111824;
+        --accent: #d6ad4f;
+        --accent-hover: #e8c46a;
+        --accent-soft: rgba(214, 173, 79, 0.14);
+        --on-accent: #0f141d;
+        --border-subtle: #202b3c;
+        --border-default: #2d3c52;
+        --border-strong: #4d6280;
+        --text-primary: #edf2f8;
+        --text-secondary: #9aaac0;
+        --text-muted: #8c9db6;
+        --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.45);
+      }
+
+      :root[data-theme='light'] {
+        color-scheme: light;
+        --bg-app: #f0f4f9;
+        --bg-topbar: rgba(255, 255, 255, 0.88);
+        --bg-surface: #ffffff;
+        --bg-elevated: #f6f9fc;
+        --bg-hover: #e8eff8;
+        --bg-code: #f4f7fb;
+        --accent: #8a6410;
+        --accent-hover: #755309;
+        --accent-soft: rgba(138, 100, 16, 0.12);
+        --on-accent: #ffffff;
+        --border-subtle: #dfe7f1;
+        --border-default: #c7d4e4;
+        --border-strong: #94a7c0;
+        --text-primary: #0f1c2e;
+        --text-secondary: #465870;
+        --text-muted: #556882;
+        --shadow-lg: 0 20px 52px rgba(15, 28, 46, 0.14);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg-app);
+        color: var(--text-primary);
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Inter, Roboto, sans-serif;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .nav {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        backdrop-filter: blur(12px);
+        background: var(--bg-topbar);
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .nav-inner {
+        max-width: 1140px;
+        margin: 0 auto;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 16px;
+      }
+
+      .brand svg {
+        width: 22px;
+        height: 22px;
+        color: var(--accent);
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .nav-link {
+        font-size: 14px;
+        color: var(--text-secondary);
+        padding: 6px 10px;
+        border-radius: 6px;
+      }
+
+      .nav-link:hover {
+        color: var(--text-primary);
+        background: var(--bg-elevated);
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 9px 16px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        border: 1px solid var(--border-default);
+        background: var(--bg-elevated);
+        color: var(--text-primary);
+        cursor: pointer;
+        transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+      }
+
+      .btn:hover {
+        background: var(--bg-hover);
+        border-color: var(--border-strong);
+      }
+
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--on-accent);
+        font-weight: 600;
+      }
+
+      .btn.primary:hover {
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+      }
+
+      .btn.icon-only {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+      }
+
+      .container {
+        max-width: 1140px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+
+      .hero {
+        padding: 64px 0 48px;
+        text-align: center;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        color: var(--accent);
+        background: var(--accent-soft);
+        border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+        margin-bottom: 20px;
+      }
+
+      h1 {
+        margin: 0 auto 16px;
+        max-width: 780px;
+        font-size: clamp(32px, 5vw, 52px);
+        line-height: 1.12;
+        letter-spacing: -0.025em;
+      }
+
+      .lead {
+        margin: 0 auto 28px;
+        max-width: 640px;
+        font-size: 17px;
+        color: var(--text-secondary);
+      }
+
+      .cta-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 36px;
+      }
+
+      .quick-cmd {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--bg-code);
+        border: 1px solid var(--border-default);
+        border-radius: 8px;
+        padding: 9px 14px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 13px;
+        color: var(--text-primary);
+        max-width: 100%;
+        overflow-x: auto;
+      }
+
+      .copy-btn {
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-default);
+        color: var(--text-secondary);
+        border-radius: 5px;
+        padding: 3px 8px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+
+      .copy-btn:hover {
+        color: var(--text-primary);
+        background: var(--bg-hover);
+      }
+
+      .showcase {
+        margin: 24px auto 0;
+      }
+
+      .tabs {
+        display: inline-flex;
+        gap: 6px;
+        padding: 5px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .tab-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-secondary);
+        padding: 7px 14px;
+        border-radius: 7px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .tab-btn:hover {
+        color: var(--text-primary);
+      }
+
+      .tab-btn.active {
+        background: var(--accent);
+        color: var(--on-accent);
+        font-weight: 600;
+      }
+
+      .shot-frame {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-default);
+        border-radius: 14px;
+        padding: 10px;
+        box-shadow: var(--shadow-lg);
+      }
+
+      .shot-frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 8px;
+        border: 1px solid var(--border-subtle);
+      }
+
+      .shot-caption {
+        margin: 12px 0 4px;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      section {
+        padding: 56px 0;
+      }
+
+      .section-title {
+        font-size: 28px;
+        margin: 0 0 10px;
+        letter-spacing: -0.02em;
+      }
+
+      .section-sub {
+        margin: 0 0 32px;
+        color: var(--text-secondary);
+        max-width: 620px;
+      }
+
+      .features {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 18px;
+      }
+
+      .feature-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 22px;
+      }
+
+      .feature-card h3 {
+        margin: 0 0 8px;
+        font-size: 16px;
+        color: var(--text-primary);
+      }
+
+      .feature-card p {
+        margin: 0;
+        font-size: 14px;
+        color: var(--text-secondary);
+      }
+
+      .install-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 18px;
+      }
+
+      .install-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 22px;
+      }
+
+      .install-card h3 {
+        margin: 0 0 10px;
+        font-size: 16px;
+      }
+
+      .install-card p {
+        margin: 0 0 14px;
+        font-size: 14px;
+        color: var(--text-secondary);
+      }
+
+      pre {
+        margin: 0;
+        padding: 14px;
+        border-radius: 8px;
+        background: var(--bg-code);
+        border: 1px solid var(--border-subtle);
+        overflow-x: auto;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--text-primary);
+      }
+
+      footer {
+        border-top: 1px solid var(--border-subtle);
+        padding: 28px 0 44px;
+        color: var(--text-muted);
+        font-size: 13px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      footer a:hover {
+        color: var(--accent);
+      }
+    </style>
+    <script>
+      (function () {
+        var saved = localStorage.getItem('pd-docs-theme');
+        var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="nav">
+      <div class="nav-inner">
+        <a class="brand" href="#">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="2" y="2" width="5" height="5" rx="1"></rect>
+            <rect x="9.5" y="2" width="5" height="5" rx="1"></rect>
+            <rect x="17" y="2" width="5" height="5" rx="1"></rect>
+            <rect x="2" y="9.5" width="5" height="5" rx="1"></rect>
+            <rect x="9.5" y="9.5" width="5" height="5" rx="1"></rect>
+            <rect x="17" y="9.5" width="5" height="5" rx="1"></rect>
+            <rect x="2" y="17" width="5" height="5" rx="1"></rect>
+            <rect x="9.5" y="17" width="5" height="5" rx="1"></rect>
+            <rect x="17" y="17" width="5" height="5" rx="1"></rect>
+          </svg>
+          <span>Project Dashboard</span>
+        </a>
+        <div class="nav-links">
+          <a class="nav-link" href="#screenshots">Screenshots</a>
+          <a class="nav-link" href="#features">Features</a>
+          <a class="nav-link" href="#install">Install</a>
+          <a class="btn" href="https://github.com/arcmantle/project-dashboard">GitHub</a>
+          <a class="btn primary" href="https://github.com/arcmantle/project-dashboard/releases">
+            Download
+          </a>
+          <button
+            id="theme-toggle"
+            class="btn icon-only"
+            type="button"
+            title="Toggle theme"
+            aria-label="Toggle theme"
+          >
+            ☀
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <div class="badge">Lit 3 PWA · .NET 10 Backend · macOS, Windows &amp; Linux</div>
+        <h1>Your project cards, outside your editor</h1>
+        <p class="lead">
+          Register local folders, workspace files, and SSH targets as clean color-coded cards.
+          Install it as a standalone desktop PWA and open any project in Visual Studio Code, Cursor,
+          Zed, or any custom CLI editor with one click.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn primary" href="https://github.com/arcmantle/project-dashboard/releases">
+            Download Latest Release
+          </a>
+          <div class="quick-cmd">
+            <span id="install-cmd">dotnet tool install -g Arcmantle.ProjectDashboard</span>
+            <button id="copy-cmd" class="copy-btn" type="button">Copy</button>
+          </div>
+        </div>
+
+        <div id="screenshots" class="showcase">
+          <div class="tabs" role="tablist" aria-label="Application screenshots">
+            <button class="tab-btn active" type="button" data-shot="dark">Dark Mode</button>
+            <button class="tab-btn" type="button" data-shot="light">Light Mode</button>
+            <button class="tab-btn" type="button" data-shot="modal">Add Project Modal</button>
+          </div>
+
+          <div class="shot-frame">
+            <img
+              id="shot-img"
+              src="screenshots/dashboard-dark.png"
+              alt="Project Dashboard dark mode showing grouped cards for local Git folders, workspaces, and SSH targets"
+            />
+            <p id="shot-caption" class="shot-caption">
+              Dark mode dashboard with collapsible groups, accent bars, Git branch detection, and
+              one-click editor launch.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="features">
+        <h2 class="section-title">Built for fast project switching</h2>
+        <p class="section-sub">
+          Inspired by the VS Code Project Dashboard extension, redesigned as a standalone local app
+          that works with any editor.
+        </p>
+        <div class="features">
+          <div class="feature-card">
+            <h3>Folders, Workspaces &amp; SSH</h3>
+            <p>
+              Browse real local folders and <code>.code-workspace</code> files across macOS, Linux,
+              and Windows drives, or pick SSH hosts directly from <code>~/.ssh/config</code>.
+            </p>
+          </div>
+          <div class="feature-card">
+            <h3>Open in Any Editor</h3>
+            <p>
+              Preconfigured for Visual Studio Code, Cursor, and Zed. Add any CLI editor and override
+              the editor per project card when needed.
+            </p>
+          </div>
+          <div class="feature-card">
+            <h3>Installable Standalone PWA</h3>
+            <p>
+              Includes a Web App Manifest, Service Worker, and Window Controls Overlay so you can
+              install it as a native-feeling app on your computer.
+            </p>
+          </div>
+          <div class="feature-card">
+            <h3>Git Detection &amp; Local Storage</h3>
+            <p>
+              Automatically detects Git repositories and active branches. Saves your groups and
+              cards in a simple local <code>dashboard.json</code> file.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="install">
+        <h2 class="section-title">Install and run</h2>
+        <p class="section-sub">
+          Runs locally on port <code>47291</code> to avoid conflicts with common development
+          servers.
+        </p>
+        <div class="install-grid">
+          <div class="install-card">
+            <h3>1. .NET Global Tool (Recommended)</h3>
+            <p>Requires the .NET 10 runtime. Installs the <code>project-dashboard</code> command.</p>
+            <pre><code>dotnet tool install -g Arcmantle.ProjectDashboard
+project-dashboard</code></pre>
+          </div>
+          <div class="install-card">
+            <h3>2. Standalone Binary</h3>
+            <p>
+              No .NET runtime required. Download the archive for macOS (Apple Silicon / Intel),
+              Windows, or Linux from GitHub Releases.
+            </p>
+            <pre><code># Extract archive and run:
+./project-dashboard
+
+# Optional custom port:
+./project-dashboard --port 48123</code></pre>
+          </div>
+          <div class="install-card">
+            <h3>3. Install as a Desktop PWA</h3>
+            <p>
+              Open <code>http://localhost:47291</code> in Chrome, Edge, or Safari, then click
+              <strong>Install App</strong> in the top bar (or your browser's install icon).
+            </p>
+            <pre><code>http://localhost:47291</code></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="container">
+      <footer>
+        <span>Project Dashboard · MIT License · arcmantle</span>
+        <div>
+          <a href="https://github.com/arcmantle/project-dashboard">Repository</a>
+          &nbsp;·&nbsp;
+          <a href="https://github.com/arcmantle/project-dashboard/releases">Releases</a>
+        </div>
+      </footer>
+    </div>
+
+    <script>
+      const shots = {
+        dark: {
+          src: 'screenshots/dashboard-dark.png',
+          alt: 'Project Dashboard dark mode showing grouped cards for local Git folders, workspaces, and SSH targets',
+          caption:
+            'Dark mode dashboard with collapsible groups, accent bars, Git branch detection, and one-click editor launch.'
+        },
+        light: {
+          src: 'screenshots/dashboard-light.png',
+          alt: 'Project Dashboard light mode showing grouped project cards',
+          caption:
+            'Light mode with instant theme switching persisted in local storage.'
+        },
+        modal: {
+          src: 'screenshots/add-project-modal.png',
+          alt: 'Add Project modal showing Folder Project, Workspace or File Project, Enter manually, and SSH Target options with folder browser',
+          caption:
+            'Add Project modal with four project types, a built-in local folder and file browser, accent swatches, and custom popover select menus.'
+        }
+      };
+
+      const img = document.getElementById('shot-img');
+      const caption = document.getElementById('shot-caption');
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const key = btn.getAttribute('data-shot');
+          const shot = shots[key];
+          if (shot) {
+            img.src = shot.src;
+            img.alt = shot.alt;
+            caption.textContent = shot.caption;
+          }
+        });
+      });
+
+      const themeBtn = document.getElementById('theme-toggle');
+      function syncThemeBtn() {
+        const isDark = document.documentElement.dataset.theme !== 'light';
+        themeBtn.textContent = isDark ? '☀' : '☾';
+      }
+      syncThemeBtn();
+      themeBtn.addEventListener('click', () => {
+        const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem('pd-docs-theme', next);
+        syncThemeBtn();
+      });
+
+      const copyBtn = document.getElementById('copy-cmd');
+      copyBtn.addEventListener('click', async () => {
+        const text = document.getElementById('install-cmd').textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          copyBtn.textContent = 'Copied';
+          setTimeout(() => (copyBtn.textContent = 'Copy'), 1600);
+        } catch {
+          copyBtn.textContent = 'Failed';
+        }
+      });
+    </script>
+  </body>
+</html>

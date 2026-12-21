@@ -2,6 +2,10 @@
 
 Standalone PWA to organize local folders, workspace files, and SSH targets as cards and open them in Visual Studio Code or other configured editors.
 
+**Project site & screenshots:** https://arcmantle.github.io/project-dashboard/
+
+![Project Dashboard dark mode](docs/screenshots/dashboard-dark.png)
+
 ## Architecture
 
 - `frontend/`: Lit 3 + TypeScript + Vite PWA (manifest with Window Controls Overlay, PNG/SVG icons, service worker, dark/light theme).
