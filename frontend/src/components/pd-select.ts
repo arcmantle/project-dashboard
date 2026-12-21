@@ -54,7 +54,8 @@ export class PdSelect extends LitElement {
 
     .trigger:focus-visible,
     .trigger[aria-expanded='true'] {
-      border-color: #4f8cff;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--focus-ring);
     }
 
     .trigger-text {
@@ -148,7 +149,7 @@ export class PdSelect extends LitElement {
       flex-shrink: 0;
       width: 14px;
       height: 14px;
-      color: #6aa9ff;
+      color: var(--accent);
     }
   `;
 

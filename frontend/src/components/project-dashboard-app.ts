@@ -137,14 +137,15 @@ export class ProjectDashboardApp extends LitElement {
     }
 
     .btn.primary {
-      background: #2f6feb;
-      border-color: #2f6feb;
-      color: #ffffff;
-      font-weight: 500;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+      font-weight: 600;
     }
 
     .btn.primary:hover {
-      background: #3d7bff;
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
     }
 
     .main {
@@ -183,7 +184,8 @@ export class ProjectDashboardApp extends LitElement {
     }
 
     .search-input:focus {
-      border-color: #4f8cff;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--focus-ring);
     }
 
     .group {
@@ -306,7 +308,7 @@ export class ProjectDashboardApp extends LitElement {
 
     .inline-input {
       background: var(--bg-input);
-      border: 1px solid #4f8cff;
+      border: 1px solid var(--accent);
       border-radius: 6px;
       color: var(--text-primary);
       padding: 6px 10px;
@@ -318,9 +320,9 @@ export class ProjectDashboardApp extends LitElement {
       position: fixed;
       bottom: 24px;
       right: 24px;
-      background: #242834;
-      border: 1px solid #394054;
-      color: #edf1f8;
+      background: var(--bg-toast);
+      border: 1px solid var(--border-strong);
+      color: #edf2f8;
       padding: 10px 16px;
       border-radius: 8px;
       font-size: 13px;
@@ -369,7 +371,7 @@ export class ProjectDashboardApp extends LitElement {
     localStorage.setItem('pd-theme', this.theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', this.theme === 'light' ? '#ffffff' : '#1e1f22');
+      meta.setAttribute('content', this.theme === 'light' ? '#f0f4f9' : '#0f141d');
     }
   }
 

@@ -15,7 +15,7 @@ export class ProjectCard extends LitElement {
     .card {
       position: relative;
       background: var(--bg-card);
-      border-radius: 3px;
+      border-radius: 8px;
       overflow: hidden;
       cursor: pointer;
       min-height: 156px;
@@ -24,14 +24,16 @@ export class ProjectCard extends LitElement {
       justify-content: center;
       padding: 24px 20px 18px;
       border: 1px solid var(--border-subtle);
-      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.14s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
       user-select: none;
     }
 
     .card:hover {
       background: var(--bg-card-hover);
       border-color: var(--border-strong);
-      transform: translateY(-1px);
+      box-shadow: var(--shadow-card-hover);
+      transform: translateY(-2px);
     }
 
     .card:active {

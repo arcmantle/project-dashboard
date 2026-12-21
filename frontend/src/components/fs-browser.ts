@@ -92,19 +92,19 @@ export class FsBrowser extends LitElement {
     }
 
     .select-current {
-      background: #2f6feb;
-      color: #fff;
+      background: var(--accent);
+      color: var(--on-accent);
       border: none;
       border-radius: 5px;
       padding: 6px 12px;
       font-size: 12px;
-      font-weight: 500;
+      font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
     }
 
     .select-current:hover {
-      background: #3b7bff;
+      background: var(--accent-hover);
     }
 
     .list {

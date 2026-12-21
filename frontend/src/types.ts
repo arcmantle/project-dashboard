@@ -62,11 +62,11 @@ export interface SshHostEntry {
 }
 
 export const ACCENT_COLORS = [
-  '#d8d6c8',
-  '#6aa9ff',
-  '#6ee7b7',
-  '#fbbf24',
-  '#f87171',
+  '#d6ad4f',
+  '#60a5fa',
+  '#6ee7a8',
+  '#fb923c',
+  '#ff9b91',
   '#c084fc',
   '#f472b6',
   '#38bdf8'

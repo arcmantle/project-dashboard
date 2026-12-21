@@ -141,7 +141,7 @@ export class EditorsModal extends LitElement {
       align-self: flex-start;
       background: var(--bg-btn);
       border: 1px dashed var(--border-strong);
-      color: #4f8cff;
+      color: var(--accent);
       border-radius: 6px;
       padding: 7px 12px;
       font-size: 12px;
@@ -167,9 +167,10 @@ export class EditorsModal extends LitElement {
     }
 
     .btn.primary {
-      background: #2f6feb;
-      border-color: #2f6feb;
-      color: #fff;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+      font-weight: 600;
     }
 
     .error {

@@ -120,8 +120,8 @@ export class ProjectModal extends LitElement {
     }
 
     .type-btn.active {
-      background: var(--bg-option-selected);
-      border-color: #4f8cff;
+      background: var(--accent-soft);
+      border-color: var(--accent);
       color: var(--text-primary);
     }
 
@@ -165,7 +165,8 @@ export class ProjectModal extends LitElement {
     }
 
     input:focus {
-      border-color: #4f8cff;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--focus-ring);
     }
 
     .swatches {
@@ -242,14 +243,15 @@ export class ProjectModal extends LitElement {
     }
 
     .btn.primary {
-      background: #2f6feb;
-      border-color: #2f6feb;
-      color: #fff;
-      font-weight: 500;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+      font-weight: 600;
     }
 
     .btn.primary:hover:not(:disabled) {
-      background: #3d7bff;
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
     }
 
     .btn:disabled {
