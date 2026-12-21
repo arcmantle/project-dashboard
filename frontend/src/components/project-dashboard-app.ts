@@ -158,22 +158,22 @@ export class ProjectDashboardApp extends LitElement {
     .main {
       max-width: 1400px;
       margin: 0 auto;
-      padding: 24px 28px 64px;
+      padding: 20px 24px 48px;
     }
 
     .search-wrap {
       position: relative;
-      max-width: 440px;
-      margin-bottom: 28px;
+      max-width: 380px;
+      margin-bottom: 22px;
     }
 
     .search-icon {
       position: absolute;
-      left: 14px;
+      left: 12px;
       top: 50%;
       transform: translateY(-50%);
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       color: var(--text-muted);
       pointer-events: none;
     }
@@ -182,10 +182,10 @@ export class ProjectDashboardApp extends LitElement {
       width: 100%;
       background: var(--bg-search);
       border: 1px solid var(--border-default);
-      border-radius: 999px;
+      border-radius: 8px;
       color: var(--text-primary);
-      padding: 10px 16px 10px 40px;
-      font-size: 14px;
+      padding: 8px 14px 8px 36px;
+      font-size: 13px;
       outline: none;
       transition: border-color 0.15s ease;
     }
@@ -197,7 +197,7 @@ export class ProjectDashboardApp extends LitElement {
 
     .group {
       position: relative;
-      margin-bottom: 32px;
+      margin-bottom: 24px;
       transition: opacity 0.14s ease;
     }
 
@@ -229,7 +229,7 @@ export class ProjectDashboardApp extends LitElement {
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
 
     .group-left {
@@ -261,12 +261,12 @@ export class ProjectDashboardApp extends LitElement {
     .group-toggle {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       background: transparent;
       border: none;
       color: var(--text-secondary);
-      font-size: 20px;
-      font-weight: 400;
+      font-size: 15px;
+      font-weight: 600;
       cursor: pointer;
       padding: 2px 4px;
     }
@@ -328,8 +328,8 @@ export class ProjectDashboardApp extends LitElement {
 
     .cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+      gap: 12px;
       border-radius: 8px;
       transition: outline-color 0.12s ease;
     }
@@ -377,13 +377,13 @@ export class ProjectDashboardApp extends LitElement {
       background: transparent;
       border: none;
       color: var(--text-muted);
-      font-size: 20px;
-      font-weight: 400;
+      font-size: 14px;
+      font-weight: 500;
       cursor: pointer;
-      padding: 6px 2px;
+      padding: 6px 4px;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .new-group-btn:hover {

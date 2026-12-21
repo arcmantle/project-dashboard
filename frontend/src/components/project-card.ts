@@ -18,14 +18,13 @@ export class ProjectCard extends LitElement {
       border-radius: 8px;
       overflow: hidden;
       cursor: pointer;
-      min-height: 156px;
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      padding: 24px 20px 18px;
+      gap: 6px;
+      padding: 15px 14px 13px;
       border: 1px solid var(--border-subtle);
       box-shadow: var(--shadow-card);
-      transition: transform 0.14s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      transition: transform 0.12s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
       user-select: none;
     }
 
@@ -33,7 +32,7 @@ export class ProjectCard extends LitElement {
       background: var(--bg-card-hover);
       border-color: var(--border-strong);
       box-shadow: var(--shadow-card-hover);
-      transform: translateY(-2px);
+      transform: translateY(-1px);
     }
 
     .card:active {
@@ -49,17 +48,31 @@ export class ProjectCard extends LitElement {
       top: 0;
       left: 0;
       right: 0;
-      height: 5px;
+      height: 3px;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
     }
 
     .actions {
-      position: absolute;
-      top: 12px;
-      right: 10px;
       display: flex;
       gap: 4px;
       opacity: 0;
       transition: opacity 0.12s ease;
+      flex-shrink: 0;
     }
 
     .card:hover .actions,
@@ -72,8 +85,9 @@ export class ProjectCard extends LitElement {
       color: var(--text-secondary);
       border: 1px solid var(--border-default);
       border-radius: 4px;
-      width: 26px;
-      height: 26px;
+      width: 22px;
+      height: 22px;
+      font-size: 12px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -93,12 +107,11 @@ export class ProjectCard extends LitElement {
     }
 
     .title {
-      font-size: 28px;
-      font-weight: 300;
+      font-size: 15px;
+      font-weight: 600;
       letter-spacing: -0.01em;
-      color: var(--text-secondary);
-      text-align: center;
-      margin: 8px 0 14px;
+      color: var(--text-primary);
+      margin: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -107,42 +120,45 @@ export class ProjectCard extends LitElement {
     .meta {
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: space-between;
       gap: 8px;
       color: var(--text-muted);
-      font-size: 13px;
+      font-size: 12px;
       min-width: 0;
     }
 
     .meta-icon {
       flex-shrink: 0;
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       color: var(--text-muted);
     }
 
     .path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 100%;
+      min-width: 0;
+      flex: 1;
     }
 
-    .submeta {
-      margin-top: 8px;
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      font-size: 11px;
-      color: var(--text-faint);
+    .badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
     }
 
     .pill {
       background: var(--bg-pill);
       border: 1px solid var(--border-subtle);
       border-radius: 999px;
-      padding: 1px 8px;
-      color: var(--text-muted);
+      padding: 1px 7px;
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
     }
 
     .pill.warn {
@@ -233,63 +249,66 @@ export class ProjectCard extends LitElement {
           }
         }}
       >
-        <div class="accent" style="background-color: ${this.project.color || '#d8d6c8'}"></div>
+        <div class="accent" style="background-color: ${this.project.color || '#d6ad4f'}"></div>
 
-        <div class="actions">
-          <button
-            type="button"
-            class="icon-btn"
-            title="Edit project"
-            @click=${(e: Event) => {
-              e.stopPropagation();
-              this.dispatchEvent(
-                new CustomEvent('edit-project', {
-                  detail: { project: this.project },
-                  bubbles: true,
-                  composed: true
-                })
-              );
-            }}
-          >
-            ✎
-          </button>
-          <button
-            type="button"
-            class="icon-btn danger"
-            title="Delete project"
-            @click=${(e: Event) => {
-              e.stopPropagation();
-              this.dispatchEvent(
-                new CustomEvent('delete-project', {
-                  detail: { project: this.project },
-                  bubbles: true,
-                  composed: true
-                })
-              );
-            }}
-          >
-            ×
-          </button>
+        <div class="card-top">
+          <div class="title-wrap">
+            ${this.renderTypeIcon()}
+            <div class="title">${this.project.name}</div>
+          </div>
+
+          <div class="actions">
+            <button
+              type="button"
+              class="icon-btn"
+              title="Edit project"
+              @click=${(e: Event) => {
+                e.stopPropagation();
+                this.dispatchEvent(
+                  new CustomEvent('edit-project', {
+                    detail: { project: this.project },
+                    bubbles: true,
+                    composed: true
+                  })
+                );
+              }}
+            >
+              ✎
+            </button>
+            <button
+              type="button"
+              class="icon-btn danger"
+              title="Delete project"
+              @click=${(e: Event) => {
+                e.stopPropagation();
+                this.dispatchEvent(
+                  new CustomEvent('delete-project', {
+                    detail: { project: this.project },
+                    bubbles: true,
+                    composed: true
+                  })
+                );
+              }}
+            >
+              ×
+            </button>
+          </div>
         </div>
-
-        <div class="title">${this.project.name}</div>
 
         <div class="meta">
-          ${this.renderTypeIcon()}
-          <span class="path">${this.formatDisplayPath()}</span>
+          <span class="path" title=${this.project.path}>${this.formatDisplayPath()}</span>
+          ${this.project.gitBranch || !this.project.exists || this.project.type === 'ssh'
+            ? html`
+                <div class="badges">
+                  ${this.project.gitBranch
+                    ? html`<span class="pill">${this.project.gitBranch}</span>`
+                    : null}
+                  ${this.project.type === 'ssh' ? html`<span class="pill">SSH</span>` : null}
+                  ${!this.project.exists ? html`<span class="pill warn">Missing</span>` : null}
+                </div>
+              `
+            : null}
         </div>
-
-        ${this.project.gitBranch || !this.project.exists || this.project.type === 'ssh'
-          ? html`
-              <div class="submeta">
-                ${this.project.gitBranch
-                  ? html`<span class="pill">${this.project.gitBranch}</span>`
-                  : null}
-                ${this.project.type === 'ssh' ? html`<span class="pill">SSH</span>` : null}
-                ${!this.project.exists ? html`<span class="pill warn">Path not found</span>` : null}
-              </div>
-            `
-          : null}
       </div>
     `;
   }
