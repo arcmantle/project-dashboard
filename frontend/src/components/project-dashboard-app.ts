@@ -6,6 +6,7 @@ import './project-card';
 import './project-modal';
 import './editors-modal';
 import './pd-select';
+import './pd-tooltip';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -846,32 +847,37 @@ export class ProjectDashboardApp extends LitElement {
             @change=${this.onDefaultEditorChange}
           ></pd-select>
 
-          <button type="button" class="btn" @click=${() => (this.editorsModalOpen = true)}>
-            Editors
-          </button>
+          <pd-tooltip text="Configure editors">
+            <button type="button" class="btn" @click=${() => (this.editorsModalOpen = true)}>
+              Editors
+            </button>
+          </pd-tooltip>
 
-          <button
-            type="button"
-            class="btn theme-btn"
-            title=${this.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            aria-label=${this.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            @click=${this.toggleTheme}
+          <pd-tooltip
+            .text=${this.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           >
-            ${this.theme === 'dark'
-              ? html`
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="4"></circle>
-                    <path
-                      d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
-                    ></path>
-                  </svg>
-                `
-              : html`
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                  </svg>
-                `}
-          </button>
+            <button
+              type="button"
+              class="btn theme-btn"
+              aria-label=${this.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              @click=${this.toggleTheme}
+            >
+              ${this.theme === 'dark'
+                ? html`
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="4"></circle>
+                      <path
+                        d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+                      ></path>
+                    </svg>
+                  `
+                : html`
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                  `}
+            </button>
+          </pd-tooltip>
 
           ${this.installPrompt
             ? html`
@@ -959,14 +965,15 @@ export class ProjectDashboardApp extends LitElement {
                           `
                         : html`
                             <div class="group-left">
-                              <span
-                                class="drag-handle"
-                                draggable="true"
-                                title="Drag to reorder group"
-                                @dragstart=${(e: DragEvent) => this.onGroupDragStart(e, group.id)}
-                              >
-                                ⋮⋮
-                              </span>
+                              <pd-tooltip text="Drag to reorder group">
+                                <span
+                                  class="drag-handle"
+                                  draggable="true"
+                                  @dragstart=${(e: DragEvent) => this.onGroupDragStart(e, group.id)}
+                                >
+                                  ⋮⋮
+                                </span>
+                              </pd-tooltip>
                               <button
                                 type="button"
                                 class="group-toggle"
@@ -980,32 +987,38 @@ export class ProjectDashboardApp extends LitElement {
                           `}
 
                       <div class="group-actions">
-                        <button
-                          type="button"
-                          class="small-btn"
-                          @click=${() => this.openAddModal(group.id)}
-                        >
-                          + Project
-                        </button>
-                        <button
-                          type="button"
-                          class="small-btn"
-                          @click=${() => {
-                            this.renamingGroupId = group.id;
-                            this.renamingGroupName = group.name;
-                          }}
-                        >
-                          Rename
-                        </button>
+                        <pd-tooltip text="Add project to group">
+                          <button
+                            type="button"
+                            class="small-btn"
+                            @click=${() => this.openAddModal(group.id)}
+                          >
+                            + Project
+                          </button>
+                        </pd-tooltip>
+                        <pd-tooltip text="Rename group">
+                          <button
+                            type="button"
+                            class="small-btn"
+                            @click=${() => {
+                              this.renamingGroupId = group.id;
+                              this.renamingGroupName = group.name;
+                            }}
+                          >
+                            Rename
+                          </button>
+                        </pd-tooltip>
                         ${this.groups.length > 1
                           ? html`
-                              <button
-                                type="button"
-                                class="small-btn danger"
-                                @click=${() => this.deleteGroup(group)}
-                              >
-                                Delete
-                              </button>
+                              <pd-tooltip text="Delete group">
+                                <button
+                                  type="button"
+                                  class="small-btn danger"
+                                  @click=${() => this.deleteGroup(group)}
+                                >
+                                  Delete
+                                </button>
+                              </pd-tooltip>
                             `
                           : null}
                       </div>

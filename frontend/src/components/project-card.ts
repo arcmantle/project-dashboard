@@ -1,6 +1,7 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { ProjectView } from '../types';
+import './pd-tooltip';
 
 @customElement('project-card')
 export class ProjectCard extends LitElement {
@@ -255,40 +256,44 @@ export class ProjectCard extends LitElement {
         <div class="accent" style="background-color: ${this.project.color || '#d6ad4f'}"></div>
 
         <div class="actions">
-          <button
-            type="button"
-            class="icon-btn"
-            title="Edit project"
-            @click=${(e: Event) => {
-              e.stopPropagation();
-              this.dispatchEvent(
-                new CustomEvent('edit-project', {
-                  detail: { project: this.project },
-                  bubbles: true,
-                  composed: true
-                })
-              );
-            }}
-          >
-            ✎
-          </button>
-          <button
-            type="button"
-            class="icon-btn danger"
-            title="Delete project"
-            @click=${(e: Event) => {
-              e.stopPropagation();
-              this.dispatchEvent(
-                new CustomEvent('delete-project', {
-                  detail: { project: this.project },
-                  bubbles: true,
-                  composed: true
-                })
-              );
-            }}
-          >
-            ×
-          </button>
+          <pd-tooltip text="Edit project">
+            <button
+              type="button"
+              class="icon-btn"
+              aria-label="Edit project"
+              @click=${(e: Event) => {
+                e.stopPropagation();
+                this.dispatchEvent(
+                  new CustomEvent('edit-project', {
+                    detail: { project: this.project },
+                    bubbles: true,
+                    composed: true
+                  })
+                );
+              }}
+            >
+              ✎
+            </button>
+          </pd-tooltip>
+          <pd-tooltip text="Delete project">
+            <button
+              type="button"
+              class="icon-btn danger"
+              aria-label="Delete project"
+              @click=${(e: Event) => {
+                e.stopPropagation();
+                this.dispatchEvent(
+                  new CustomEvent('delete-project', {
+                    detail: { project: this.project },
+                    bubbles: true,
+                    composed: true
+                  })
+                );
+              }}
+            >
+              ×
+            </button>
+          </pd-tooltip>
         </div>
 
         <div class="card-top">
