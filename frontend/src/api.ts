@@ -50,6 +50,18 @@ export const api = {
       method: 'DELETE'
     }),
 
+  reorderGroups: (groupIds: string[]) =>
+    request<ProjectGroup[]>('/api/groups/reorder', {
+      method: 'PUT',
+      body: JSON.stringify({ groupIds })
+    }),
+
+  reorderProjects: (groups: Array<{ groupId: string; projectIds: string[] }>) =>
+    request<void>('/api/projects/reorder', {
+      method: 'PUT',
+      body: JSON.stringify({ groups })
+    }),
+
   createProject: (payload: {
     groupId: string;
     name: string;

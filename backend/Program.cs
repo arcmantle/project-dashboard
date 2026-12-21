@@ -118,6 +118,31 @@ api.MapPost("/groups", async (CreateGroupRequest request, DashboardStore store) 
     return Results.Created($"/api/groups/{created.Id}", created);
 });
 
+api.MapPut("/groups/reorder", async (ReorderGroupsRequest request, DashboardStore store) =>
+{
+    if (request.GroupIds is null || request.GroupIds.Count == 0)
+    {
+        return Results.BadRequest(new { error = "GroupIds are required." });
+    }
+
+    var groups = await store.UpdateAsync(data =>
+    {
+        var orderMap = request.GroupIds
+            .Select((id, index) => (id, index))
+            .ToDictionary(x => x.id, x => x.index);
+
+        var nextOrder = orderMap.Count;
+        foreach (var group in data.Groups)
+        {
+            group.Order = orderMap.TryGetValue(group.Id, out var idx) ? idx : nextOrder++;
+        }
+
+        return data.Groups.OrderBy(g => g.Order).ToList();
+    });
+
+    return Results.Ok(groups);
+});
+
 api.MapPut("/groups/{id}", async (string id, UpdateGroupRequest request, DashboardStore store) =>
 {
     var updated = await store.UpdateAsync(data =>
@@ -221,6 +246,39 @@ api.MapPost("/projects", async (CreateProjectRequest request, DashboardStore sto
         exists);
 
     return Results.Created($"/api/projects/{view.Id}", view);
+});
+
+api.MapPut("/projects/reorder", async (ReorderProjectsRequest request, DashboardStore store) =>
+{
+    if (request.Groups is null || request.Groups.Count == 0)
+    {
+        return Results.BadRequest(new { error = "Groups are required." });
+    }
+
+    await store.UpdateAsync(data =>
+    {
+        foreach (var entry in request.Groups)
+        {
+            if (data.Groups.All(g => g.Id != entry.GroupId))
+            {
+                continue;
+            }
+
+            for (var i = 0; i < entry.ProjectIds.Count; i++)
+            {
+                var item = data.Projects.FirstOrDefault(p => p.Id == entry.ProjectIds[i]);
+                if (item is not null)
+                {
+                    item.GroupId = entry.GroupId;
+                    item.Order = i;
+                }
+            }
+        }
+
+        return true;
+    });
+
+    return Results.NoContent();
 });
 
 api.MapPut("/projects/{id}", async (string id, UpdateProjectRequest request, DashboardStore store, FileSystemService fs) =>

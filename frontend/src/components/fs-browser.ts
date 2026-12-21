@@ -1,20 +1,32 @@
 import { LitElement, css, html } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { customElement, property, query, state } from 'lit/decorators.js';
 import { api } from '../api';
-import type { FileSystemEntry } from '../types';
+import type { FileSystemEntry, FileSystemListResponse } from '../types';
+
+interface BrowserColumn {
+  path: string;
+  parentPath: string | null;
+  entries: FileSystemEntry[];
+  selectedPath: string | null;
+}
+
+const LAST_BROWSE_KEY = 'pd-last-browse-root';
 
 @customElement('fs-browser')
 export class FsBrowser extends LitElement {
   @property({ type: String }) mode: 'folder' | 'file' = 'folder';
   @property({ type: String }) initialPath = '';
 
-  @state() private currentPath = '';
-  @state() private parentPath: string | null = null;
+  @state() private columns: BrowserColumn[] = [];
   @state() private homePath = '';
-  @state() private entries: FileSystemEntry[] = [];
+  @state() private selectedPath = '';
   @state() private filter = '';
-  @state() private loading = false;
   @state() private error = '';
+
+  @query('.columns') private columnsEl?: HTMLDivElement;
+
+  private cache = new Map<string, FileSystemListResponse>();
+  private requestSeq = 0;
 
   static styles = css`
     :host {
@@ -45,6 +57,7 @@ export class FsBrowser extends LitElement {
       padding: 4px 9px;
       font-size: 12px;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     .nav-btn:hover:not(:disabled) {
@@ -83,12 +96,12 @@ export class FsBrowser extends LitElement {
       border-radius: 5px;
       color: var(--text-primary);
       padding: 6px 10px;
-      font-size: 13px;
+      font-size: 12px;
       outline: none;
     }
 
     .filter-input:focus {
-      border-color: #4f8cff;
+      border-color: var(--accent);
     }
 
     .select-current {
@@ -101,38 +114,73 @@ export class FsBrowser extends LitElement {
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .select-current:hover {
       background: var(--accent-hover);
     }
 
-    .list {
-      max-height: 240px;
+    .columns {
+      display: flex;
+      height: 250px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-behavior: smooth;
+    }
+
+    .column {
+      flex: 0 0 calc(100% / 3);
+      min-width: 190px;
+      height: 100%;
       overflow-y: auto;
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .column:last-child {
+      border-right: none;
+    }
+
+    .column-empty {
+      padding: 16px 12px;
+      font-size: 12px;
+      color: var(--text-faint);
+      text-align: center;
+      margin: auto 0;
     }
 
     .row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 7px 12px;
-      border-bottom: 1px solid var(--border-subtle);
+      gap: 6px;
+      padding: 6px 10px;
       cursor: pointer;
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--text-primary);
+      border-bottom: 1px solid transparent;
+      user-select: none;
+      flex-shrink: 0;
     }
 
     .row:hover {
       background: var(--bg-option-hover);
     }
 
+    .row.selected {
+      background: var(--bg-option-selected);
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
     .row-main {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       min-width: 0;
+      flex: 1;
     }
 
     .row-name {
@@ -141,76 +189,155 @@ export class FsBrowser extends LitElement {
       white-space: nowrap;
     }
 
-    .badge {
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: #272c36;
-      color: #93c5fd;
+    .row-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       flex-shrink: 0;
+    }
+
+    .badge {
+      font-size: 9.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--bg-pill);
+      color: var(--accent);
+      border: 1px solid var(--border-subtle);
     }
 
     .badge.ws {
-      background: #2a2438;
-      color: #d8b4fe;
+      color: #c084fc;
     }
 
-    .pick-btn {
-      background: transparent;
-      color: #8ab4ff;
-      border: 1px solid #334361;
-      border-radius: 4px;
-      padding: 2px 8px;
+    .chevron {
       font-size: 11px;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .pick-btn:hover {
-      background: #253450;
-    }
-
-    .status {
-      padding: 18px;
-      text-align: center;
-      font-size: 13px;
-      color: #8a92a3;
+      color: var(--text-faint);
     }
 
     .error {
-      color: #f87171;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #fca5a5;
     }
   `;
 
   connectedCallback() {
     super.connectedCallback();
-    void this.load(this.initialPath || null);
+    const savedRoot = localStorage.getItem(LAST_BROWSE_KEY);
+    const startPath = this.initialPath || savedRoot || null;
+    void this.loadRoot(startPath);
   }
 
   updated(changed: Map<string, unknown>) {
-    if (changed.has('mode') && this.currentPath) {
-      void this.load(this.currentPath);
+    if (changed.has('mode') && this.columns.length > 0) {
+      const rootPath = this.columns[0].path;
+      void this.loadRoot(rootPath);
     }
   }
 
-  private async load(path: string | null) {
-    this.loading = true;
+  private async fetchDir(path: string | null): Promise<FileSystemListResponse> {
+    const key = `${this.mode}:${path ?? '__default__'}`;
+    const cached = this.cache.get(key);
+    if (cached) {
+      return cached;
+    }
+    const res = await api.listFs(path, this.mode);
+    this.cache.set(`${this.mode}:${res.currentPath}`, res);
+    if (!path) {
+      this.cache.set(key, res);
+    }
+    return res;
+  }
+
+  private async loadRoot(path: string | null, preselectChild?: string) {
+    const seq = ++this.requestSeq;
     this.error = '';
     try {
-      const res = await api.listFs(path, this.mode);
-      this.currentPath = res.currentPath;
-      this.parentPath = res.parentPath;
+      const res = await this.fetchDir(path);
+      if (seq !== this.requestSeq) return;
       this.homePath = res.homePath;
-      this.entries = res.entries;
-      this.filter = '';
+      localStorage.setItem(LAST_BROWSE_KEY, res.currentPath);
+
+      const firstCol: BrowserColumn = {
+        path: res.currentPath,
+        parentPath: res.parentPath,
+        entries: res.entries,
+        selectedPath: preselectChild ?? null
+      };
+
+      if (preselectChild) {
+        const childRes = await this.fetchDir(preselectChild);
+        if (seq !== this.requestSeq) return;
+        this.columns = [
+          firstCol,
+          {
+            path: childRes.currentPath,
+            parentPath: childRes.parentPath,
+            entries: childRes.entries,
+            selectedPath: null
+          }
+        ];
+      } else {
+        this.columns = [firstCol];
+      }
+
+      this.selectedPath = preselectChild ?? res.currentPath;
+      this.scrollColumnsToEnd();
     } catch (e) {
+      if (seq !== this.requestSeq) return;
       this.error = e instanceof Error ? e.message : 'Failed to list directory.';
-    } finally {
-      this.loading = false;
     }
   }
 
-  private pickPath(fullPath: string) {
+  private async onRowClick(colIndex: number, entry: FileSystemEntry) {
+    // Keep columns 0..colIndex completely stable (no flicker!) and highlight the clicked row.
+    const nextCols = this.columns.slice(0, colIndex + 1).map((col, idx) =>
+      idx === colIndex ? { ...col, selectedPath: entry.fullPath } : col
+    );
+    this.columns = nextCols;
+    this.selectedPath = entry.fullPath;
+
+    if (entry.isDirectory) {
+      // Remember the parent column path so reopening the dialog shows the same sibling list.
+      localStorage.setItem(LAST_BROWSE_KEY, nextCols[0].path);
+
+      if (this.mode === 'folder') {
+        this.emitSelection(entry.fullPath);
+      }
+
+      const seq = ++this.requestSeq;
+      try {
+        const childRes = await this.fetchDir(entry.fullPath);
+        if (seq !== this.requestSeq) return;
+        this.columns = [
+          ...nextCols,
+          {
+            path: childRes.currentPath,
+            parentPath: childRes.parentPath,
+            entries: childRes.entries,
+            selectedPath: null
+          }
+        ];
+        this.scrollColumnsToEnd();
+      } catch (e) {
+        if (seq !== this.requestSeq) return;
+        this.error = e instanceof Error ? e.message : 'Failed to open directory.';
+      }
+    } else {
+      this.emitSelection(entry.fullPath);
+    }
+  }
+
+  private scrollColumnsToEnd() {
+    requestAnimationFrame(() => {
+      if (this.columnsEl) {
+        this.columnsEl.scrollLeft = this.columnsEl.scrollWidth;
+      }
+    });
+  }
+
+  private emitSelection(fullPath: string) {
+    if (!fullPath || fullPath === '__drives__') return;
     const clean = fullPath.replace(/[\\/]+$/, '');
     const base = clean.split(/[\\/]/).pop() || clean;
     const name = base.endsWith('.code-workspace')
@@ -226,11 +353,22 @@ export class FsBrowser extends LitElement {
     );
   }
 
+  private goUp() {
+    const first = this.columns[0];
+    if (!first?.parentPath) return;
+    void this.loadRoot(first.parentPath, first.path);
+  }
+
   render() {
+    const firstCol = this.columns[0];
+    const displayPath =
+      this.selectedPath === '__drives__'
+        ? 'Drives'
+        : this.selectedPath || firstCol?.path || '';
     const term = this.filter.trim().toLowerCase();
-    const filtered = term
-      ? this.entries.filter((e) => e.name.toLowerCase().includes(term))
-      : this.entries;
+
+    // Always render at least 3 column slots so the 3-column Miller grid never jumps in width.
+    const visibleSlots = Math.max(3, this.columns.length);
 
     return html`
       <div class="browser">
@@ -238,104 +376,92 @@ export class FsBrowser extends LitElement {
           <button
             type="button"
             class="nav-btn"
-            ?disabled=${!this.parentPath || this.loading}
-            @click=${() => this.load(this.parentPath)}
+            ?disabled=${!firstCol?.parentPath}
+            @click=${this.goUp}
           >
             Up
           </button>
           <button
             type="button"
             class="nav-btn"
-            ?disabled=${!this.homePath || this.loading}
-            @click=${() => this.load(this.homePath)}
+            ?disabled=${!this.homePath}
+            @click=${() => this.loadRoot(this.homePath)}
           >
             Home
           </button>
-          <span class="path-text" title=${this.currentPath === '__drives__' ? 'Drives' : this.currentPath}>
-            ${this.currentPath === '__drives__' ? 'Drives' : this.currentPath}
-          </span>
+          <span class="path-text" title=${displayPath}>${displayPath}</span>
         </div>
 
         <div class="filter-row">
           <input
             class="filter-input"
             type="text"
-            placeholder="Filter items in this folder..."
+            placeholder="Filter visible columns..."
             .value=${this.filter}
             @input=${(e: Event) => {
               this.filter = (e.target as HTMLInputElement).value;
             }}
           />
-          ${this.mode === 'folder' && this.currentPath && this.currentPath !== '__drives__'
+          ${this.mode === 'folder' && displayPath && displayPath !== 'Drives'
             ? html`
                 <button
                   type="button"
                   class="select-current"
-                  @click=${() => this.pickPath(this.currentPath)}
+                  @click=${() => this.emitSelection(this.selectedPath || firstCol?.path || '')}
                 >
-                  Use This Folder
+                  Use Selected
                 </button>
               `
             : null}
         </div>
 
-        <div class="list">
-          ${this.loading
-            ? html`<div class="status">Loading...</div>`
-            : this.error
-              ? html`<div class="status error">${this.error}</div>`
-              : filtered.length === 0
-                ? html`<div class="status">No matching items.</div>`
-                : filtered.map(
-                    (entry) => html`
-                      <div
-                        class="row"
-                        @click=${() => {
-                          if (entry.isDirectory) {
-                            void this.load(entry.fullPath);
-                          } else {
-                            this.pickPath(entry.fullPath);
-                          }
-                        }}
-                      >
-                        <div class="row-main">
-                          <span>${entry.isDirectory ? '📁' : '📄'}</span>
-                          <span class="row-name">${entry.name}</span>
-                          ${entry.isGitRepo ? html`<span class="badge">git</span>` : null}
-                          ${entry.isWorkspaceFile
-                            ? html`<span class="badge ws">workspace</span>`
-                            : null}
+        ${this.error ? html`<div class="error">${this.error}</div>` : null}
+
+        <div class="columns">
+          ${Array.from({ length: visibleSlots }, (_, colIndex) => {
+            const col = this.columns[colIndex];
+            if (!col) {
+              return html`
+                <div class="column">
+                  <div class="column-empty">
+                    ${colIndex === 0 ? 'Loading...' : 'Select a folder to preview'}
+                  </div>
+                </div>
+              `;
+            }
+
+            const entries = term
+              ? col.entries.filter((e) => e.name.toLowerCase().includes(term))
+              : col.entries;
+
+            return html`
+              <div class="column">
+                ${entries.length === 0
+                  ? html`<div class="column-empty">Empty folder</div>`
+                  : entries.map(
+                      (entry) => html`
+                        <div
+                          class="row ${col.selectedPath === entry.fullPath ? 'selected' : ''}"
+                          title=${entry.fullPath}
+                          @click=${() => this.onRowClick(colIndex, entry)}
+                        >
+                          <div class="row-main">
+                            <span>${entry.isDirectory ? '📁' : '📄'}</span>
+                            <span class="row-name">${entry.name}</span>
+                          </div>
+                          <span class="row-right">
+                            ${entry.isGitRepo ? html`<span class="badge">git</span>` : null}
+                            ${entry.isWorkspaceFile
+                              ? html`<span class="badge ws">ws</span>`
+                              : null}
+                            ${entry.isDirectory ? html`<span class="chevron">›</span>` : null}
+                          </span>
                         </div>
-                        ${this.mode === 'folder' && entry.isDirectory
-                          ? html`
-                              <button
-                                type="button"
-                                class="pick-btn"
-                                @click=${(e: Event) => {
-                                  e.stopPropagation();
-                                  this.pickPath(entry.fullPath);
-                                }}
-                              >
-                                Select
-                              </button>
-                            `
-                          : !entry.isDirectory
-                            ? html`
-                                <button
-                                  type="button"
-                                  class="pick-btn"
-                                  @click=${(e: Event) => {
-                                    e.stopPropagation();
-                                    this.pickPath(entry.fullPath);
-                                  }}
-                                >
-                                  Select
-                                </button>
-                              `
-                            : null}
-                      </div>
-                    `
-                  )}
+                      `
+                    )}
+              </div>
+            `;
+          })}
         </div>
       </div>
     `;

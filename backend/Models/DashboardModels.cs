@@ -102,6 +102,12 @@ public sealed record OpenProjectRequest(string? EditorId);
 
 public sealed record UpdateSettingsRequest(string? DefaultEditorId, List<EditorConfig>? Editors);
 
+public sealed record ReorderGroupsRequest(List<string> GroupIds);
+
+public sealed record GroupProjectOrder(string GroupId, List<string> ProjectIds);
+
+public sealed record ReorderProjectsRequest(List<GroupProjectOrder> Groups);
+
 public sealed record FileSystemEntry(
     string Name,
     string FullPath,

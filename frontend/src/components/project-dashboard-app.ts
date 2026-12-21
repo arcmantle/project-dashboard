@@ -38,6 +38,12 @@ export class ProjectDashboardApp extends LitElement {
   @state() private theme: 'dark' | 'light' =
     document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 
+  @state() private draggedGroupId: string | null = null;
+  @state() private dragOverGroupId: string | null = null;
+  @state() private draggedProjectId: string | null = null;
+  @state() private dragOverProjectId: string | null = null;
+  @state() private dragOverDropGroupId: string | null = null;
+
   private toastTimer: number | null = null;
 
   static styles = css`
@@ -190,6 +196,16 @@ export class ProjectDashboardApp extends LitElement {
 
     .group {
       margin-bottom: 32px;
+      border-radius: 10px;
+      transition: opacity 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .group.dragging {
+      opacity: 0.45;
+    }
+
+    .group.group-drop-target {
+      box-shadow: 0 -3px 0 0 var(--accent);
     }
 
     .group-header {
@@ -198,6 +214,32 @@ export class ProjectDashboardApp extends LitElement {
       justify-content: space-between;
       gap: 12px;
       margin-bottom: 14px;
+    }
+
+    .group-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .drag-handle {
+      color: var(--text-faint);
+      cursor: grab;
+      padding: 4px 4px;
+      font-size: 14px;
+      line-height: 1;
+      user-select: none;
+      opacity: 0.55;
+      transition: opacity 0.12s ease, color 0.12s ease;
+    }
+
+    .group-header:hover .drag-handle {
+      opacity: 1;
+      color: var(--text-muted);
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
     }
 
     .group-toggle {
@@ -272,6 +314,31 @@ export class ProjectDashboardApp extends LitElement {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
       gap: 16px;
+      border-radius: 8px;
+      transition: outline-color 0.12s ease;
+    }
+
+    .cards-grid.card-drop-zone {
+      outline: 2px dashed var(--accent);
+      outline-offset: 6px;
+    }
+
+    .card-slot {
+      border-radius: 8px;
+      transition: opacity 0.14s ease, transform 0.12s ease, box-shadow 0.12s ease;
+      cursor: grab;
+    }
+
+    .card-slot:active {
+      cursor: grabbing;
+    }
+
+    .card-slot.dragging {
+      opacity: 0.4;
+    }
+
+    .card-slot.drop-target {
+      box-shadow: 0 0 0 2px var(--accent);
     }
 
     .empty-group {
@@ -281,6 +348,13 @@ export class ProjectDashboardApp extends LitElement {
       text-align: center;
       color: var(--text-muted);
       font-size: 13px;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .empty-group.card-drop-zone {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text-primary);
     }
 
     .new-group-btn {
@@ -518,6 +592,152 @@ export class ProjectDashboardApp extends LitElement {
     }
   }
 
+  private clearDragState() {
+    this.draggedGroupId = null;
+    this.dragOverGroupId = null;
+    this.draggedProjectId = null;
+    this.dragOverProjectId = null;
+    this.dragOverDropGroupId = null;
+  }
+
+  private onGroupDragStart(e: DragEvent, groupId: string) {
+    this.draggedGroupId = groupId;
+    this.draggedProjectId = null;
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', `group:${groupId}`);
+    }
+  }
+
+  private onGroupDragOver(e: DragEvent, targetGroupId: string) {
+    if (this.draggedGroupId && this.draggedGroupId !== targetGroupId) {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      this.dragOverGroupId = targetGroupId;
+    }
+  }
+
+  private async onGroupDrop(e: DragEvent, targetGroupId: string) {
+    if (!this.draggedGroupId || this.draggedGroupId === targetGroupId) return;
+    e.preventDefault();
+
+    const ordered = [...this.groups];
+    const fromIdx = ordered.findIndex((g) => g.id === this.draggedGroupId);
+    const toIdx = ordered.findIndex((g) => g.id === targetGroupId);
+    this.clearDragState();
+
+    if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+
+    const [moved] = ordered.splice(fromIdx, 1);
+    ordered.splice(toIdx, 0, moved);
+    this.groups = ordered.map((g, idx) => ({ ...g, order: idx }));
+
+    try {
+      await api.reorderGroups(this.groups.map((g) => g.id));
+    } catch (err) {
+      this.showToast(err instanceof Error ? err.message : 'Failed to reorder groups.', true);
+      await this.loadDashboard();
+    }
+  }
+
+  private onProjectDragStart(e: DragEvent, projectId: string) {
+    e.stopPropagation();
+    this.draggedProjectId = projectId;
+    this.draggedGroupId = null;
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', `project:${projectId}`);
+    }
+  }
+
+  private onProjectDragOver(e: DragEvent, targetProject: ProjectView) {
+    if (!this.draggedProjectId || this.draggedProjectId === targetProject.id) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    this.dragOverProjectId = targetProject.id;
+    this.dragOverDropGroupId = null;
+  }
+
+  private onGroupProjectsDragOver(e: DragEvent, groupId: string) {
+    if (!this.draggedProjectId) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    this.dragOverDropGroupId = groupId;
+  }
+
+  private async onProjectDropOnCard(e: DragEvent, targetProject: ProjectView) {
+    if (!this.draggedProjectId || this.draggedProjectId === targetProject.id) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const draggedId = this.draggedProjectId;
+    this.clearDragState();
+    await this.moveProject(draggedId, targetProject.groupId, targetProject.id);
+  }
+
+  private async onProjectDropOnGroup(e: DragEvent, targetGroupId: string) {
+    if (!this.draggedProjectId) return;
+    e.preventDefault();
+    const draggedId = this.draggedProjectId;
+    this.clearDragState();
+    await this.moveProject(draggedId, targetGroupId, null);
+  }
+
+  private async moveProject(
+    draggedId: string,
+    targetGroupId: string,
+    beforeProjectId: string | null
+  ) {
+    const dragged = this.projects.find((p) => p.id === draggedId);
+    if (!dragged) return;
+
+    const sourceGroupId = dragged.groupId;
+    const byGroup = new Map<string, ProjectView[]>();
+    for (const g of this.groups) {
+      byGroup.set(
+        g.id,
+        this.projects
+          .filter((p) => p.groupId === g.id && p.id !== draggedId)
+          .sort((a, b) => a.order - b.order)
+      );
+    }
+
+    const targetList = byGroup.get(targetGroupId) ?? [];
+    const updatedDragged: ProjectView = { ...dragged, groupId: targetGroupId };
+    if (beforeProjectId) {
+      const insertAt = targetList.findIndex((p) => p.id === beforeProjectId);
+      if (insertAt >= 0) {
+        targetList.splice(insertAt, 0, updatedDragged);
+      } else {
+        targetList.push(updatedDragged);
+      }
+    } else {
+      targetList.push(updatedDragged);
+    }
+    byGroup.set(targetGroupId, targetList);
+
+    const nextProjects: ProjectView[] = [];
+    const affectedGroupIds = new Set<string>([sourceGroupId, targetGroupId]);
+    const payload: Array<{ groupId: string; projectIds: string[] }> = [];
+
+    for (const g of this.groups) {
+      const list = (byGroup.get(g.id) ?? []).map((p, idx) => ({ ...p, order: idx }));
+      nextProjects.push(...list);
+      if (affectedGroupIds.has(g.id)) {
+        payload.push({ groupId: g.id, projectIds: list.map((p) => p.id) });
+      }
+    }
+
+    this.projects = nextProjects;
+
+    try {
+      await api.reorderProjects(payload);
+    } catch (err) {
+      this.showToast(err instanceof Error ? err.message : 'Failed to reorder projects.', true);
+      await this.loadDashboard();
+    }
+  }
+
   private filterProjects(groupId: string): ProjectView[] {
     const term = this.search.trim().toLowerCase();
     return this.projects.filter((p) => {
@@ -634,7 +854,15 @@ export class ProjectDashboardApp extends LitElement {
                 }
 
                 return html`
-                  <section class="group">
+                  <section
+                    class="group ${this.draggedGroupId === group.id ? 'dragging' : ''} ${this
+                      .dragOverGroupId === group.id
+                      ? 'group-drop-target'
+                      : ''}"
+                    @dragover=${(e: DragEvent) => this.onGroupDragOver(e, group.id)}
+                    @drop=${(e: DragEvent) => this.onGroupDrop(e, group.id)}
+                    @dragend=${this.clearDragState}
+                  >
                     <div class="group-header">
                       ${this.renamingGroupId === group.id
                         ? html`
@@ -661,15 +889,25 @@ export class ProjectDashboardApp extends LitElement {
                             </form>
                           `
                         : html`
-                            <button
-                              type="button"
-                              class="group-toggle"
-                              @click=${() => this.toggleGroup(group)}
-                            >
-                              <span class="chevron ${group.collapsed ? 'collapsed' : ''}">▾</span>
-                              <span>${group.name}</span>
-                              <span class="group-count">(${items.length})</span>
-                            </button>
+                            <div class="group-left">
+                              <span
+                                class="drag-handle"
+                                draggable="true"
+                                title="Drag to reorder group"
+                                @dragstart=${(e: DragEvent) => this.onGroupDragStart(e, group.id)}
+                              >
+                                ⋮⋮
+                              </span>
+                              <button
+                                type="button"
+                                class="group-toggle"
+                                @click=${() => this.toggleGroup(group)}
+                              >
+                                <span class="chevron ${group.collapsed ? 'collapsed' : ''}">▾</span>
+                                <span>${group.name}</span>
+                                <span class="group-count">(${items.length})</span>
+                              </button>
+                            </div>
                           `}
 
                       <div class="group-actions">
@@ -707,25 +945,55 @@ export class ProjectDashboardApp extends LitElement {
                     ${!group.collapsed || hasSearch
                       ? items.length > 0
                         ? html`
-                            <div class="cards-grid">
+                            <div
+                              class="cards-grid ${this.dragOverDropGroupId === group.id
+                                ? 'card-drop-zone'
+                                : ''}"
+                              @dragover=${(e: DragEvent) =>
+                                this.onGroupProjectsDragOver(e, group.id)}
+                              @drop=${(e: DragEvent) => this.onProjectDropOnGroup(e, group.id)}
+                            >
                               ${items.map(
                                 (project) => html`
-                                  <project-card
-                                    .project=${project}
-                                    .editorName=${this.getEditorName(project.editorId)}
-                                    @open-project=${this.handleOpenProject}
-                                    @edit-project=${(e: CustomEvent<{ project: ProjectView }>) =>
-                                      this.openEditModal(e.detail.project)}
-                                    @delete-project=${this.handleDeleteProject}
-                                  ></project-card>
+                                  <div
+                                    class="card-slot ${this.draggedProjectId === project.id
+                                      ? 'dragging'
+                                      : ''} ${this.dragOverProjectId === project.id
+                                      ? 'drop-target'
+                                      : ''}"
+                                    draggable="true"
+                                    @dragstart=${(e: DragEvent) =>
+                                      this.onProjectDragStart(e, project.id)}
+                                    @dragover=${(e: DragEvent) =>
+                                      this.onProjectDragOver(e, project)}
+                                    @drop=${(e: DragEvent) =>
+                                      this.onProjectDropOnCard(e, project)}
+                                    @dragend=${this.clearDragState}
+                                  >
+                                    <project-card
+                                      .project=${project}
+                                      .editorName=${this.getEditorName(project.editorId)}
+                                      @open-project=${this.handleOpenProject}
+                                      @edit-project=${(e: CustomEvent<{ project: ProjectView }>) =>
+                                        this.openEditModal(e.detail.project)}
+                                      @delete-project=${this.handleDeleteProject}
+                                    ></project-card>
+                                  </div>
                                 `
                               )}
                             </div>
                           `
                         : html`
-                            <div class="empty-group">
-                              No projects in "${group.name}". Click <strong>+ Project</strong> to
-                              register a folder, workspace file, or SSH target.
+                            <div
+                              class="empty-group ${this.dragOverDropGroupId === group.id
+                                ? 'card-drop-zone'
+                                : ''}"
+                              @dragover=${(e: DragEvent) =>
+                                this.onGroupProjectsDragOver(e, group.id)}
+                              @drop=${(e: DragEvent) => this.onProjectDropOnGroup(e, group.id)}
+                            >
+                              No projects in "${group.name}". Click <strong>+ Project</strong> or
+                              drag a project card here.
                             </div>
                           `
                       : null}

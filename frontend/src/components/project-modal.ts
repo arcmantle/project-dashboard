@@ -25,6 +25,7 @@ export class ProjectModal extends LitElement {
   @state() private mode: PickerMode = 'folder';
   @state() private manualType: ProjectType = 'folder';
   @state() private name = '';
+  @state() private nameTouched = false;
   @state() private path = '';
   @state() private sshHost = '';
   @state() private groupId = '';
@@ -52,7 +53,7 @@ export class ProjectModal extends LitElement {
 
     .dialog {
       width: 100%;
-      max-width: 600px;
+      max-width: 780px;
       max-height: 90vh;
       overflow-y: auto;
       background: var(--bg-surface);
@@ -276,6 +277,7 @@ export class ProjectModal extends LitElement {
       this.mode = p.type === 'ssh' ? 'ssh' : 'manual';
       this.manualType = p.type;
       this.name = p.name;
+      this.nameTouched = true;
       this.path = p.path;
       this.sshHost = p.sshHost ?? '';
       this.groupId = p.groupId;
@@ -285,6 +287,7 @@ export class ProjectModal extends LitElement {
       this.mode = 'folder';
       this.manualType = 'folder';
       this.name = '';
+      this.nameTouched = false;
       this.path = '';
       this.sshHost = '';
       this.groupId = this.defaultGroupId || this.groups[0]?.id || '';
@@ -310,7 +313,7 @@ export class ProjectModal extends LitElement {
 
   private onPathSelected(e: CustomEvent<{ path: string; name: string }>) {
     this.path = e.detail.path;
-    if (!this.name.trim()) {
+    if (!this.nameTouched || !this.name.trim()) {
       this.name = e.detail.name;
     }
   }
@@ -522,6 +525,7 @@ export class ProjectModal extends LitElement {
                   .value=${this.name}
                   @input=${(e: Event) => {
                     this.name = (e.target as HTMLInputElement).value;
+                    this.nameTouched = this.name.trim().length > 0;
                   }}
                 />
               </div>
