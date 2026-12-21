@@ -128,6 +128,7 @@ jobs:
 
       - name: Publish self-contained binary (${{ matrix.rid }})
         working-directory: backend
+        shell: bash
         run: |
           dotnet publish --configuration Release \
             -r ${{ matrix.rid }} \
