@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>project-dashboard</AssemblyName>
+    <Version>0.1.0</Version>
+
+    <IsPackable>true</IsPackable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>project-dashboard</ToolCommandName>
+    <PackageId>Arcmantle.ProjectDashboard</PackageId>
+    <Authors>arcmantle</Authors>
+    <Description>Standalone PWA dashboard to organize local folders, workspace files, and SSH targets and open them in your editor.</Description>
+    <RepositoryUrl>https://github.com/arcmantle/project-dashboard</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/arcmantle/project-dashboard</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Update="wwwroot\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

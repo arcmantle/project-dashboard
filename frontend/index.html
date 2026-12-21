@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1e1f22" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Projects" />
+    <title>Project Dashboard</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg-app: #1e1f22;
+        --bg-topbar: #1a1b1e;
+        --bg-card: #151619;
+        --bg-card-hover: #191b20;
+        --bg-surface: #1c1e24;
+        --bg-surface-alt: #14161a;
+        --bg-input: #14161a;
+        --bg-search: #16171b;
+        --bg-btn: #252832;
+        --bg-btn-hover: #2f3441;
+        --bg-pill: #1f2229;
+        --bg-popover: #1a1d24;
+        --bg-option-hover: #252a36;
+        --bg-option-selected: #22324d;
+        --bg-option-selected-hover: #293d5e;
+        --bg-backdrop: rgba(8, 9, 12, 0.72);
+        --bg-toast: #242834;
+        --border-subtle: #23252b;
+        --border-default: #2e323d;
+        --border-strong: #353a45;
+        --border-topbar: #2a2c33;
+        --text-primary: #e6e9f0;
+        --text-secondary: #b9c1cf;
+        --text-muted: #8c94a4;
+        --text-faint: #6d7585;
+      }
+
+      :root[data-theme='light'] {
+        color-scheme: light;
+        --bg-app: #f3f5f8;
+        --bg-topbar: #ffffff;
+        --bg-card: #ffffff;
+        --bg-card-hover: #f9fafc;
+        --bg-surface: #ffffff;
+        --bg-surface-alt: #f4f6f9;
+        --bg-input: #ffffff;
+        --bg-search: #ffffff;
+        --bg-btn: #eef1f6;
+        --bg-btn-hover: #e2e7f0;
+        --bg-pill: #edf0f5;
+        --bg-popover: #ffffff;
+        --bg-option-hover: #eef2f8;
+        --bg-option-selected: #e0ecff;
+        --bg-option-selected-hover: #d2e4ff;
+        --bg-backdrop: rgba(15, 23, 42, 0.4);
+        --bg-toast: #1f2430;
+        --border-subtle: #e2e6ee;
+        --border-default: #cfd6e2;
+        --border-strong: #b8c2d4;
+        --border-topbar: #dfe4ec;
+        --text-primary: #181c24;
+        --text-secondary: #374151;
+        --text-muted: #5c6678;
+        --text-faint: #788296;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background-color: var(--bg-app);
+        color: var(--text-primary);
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Inter, Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+    </style>
+    <script>
+      (function () {
+        var saved = localStorage.getItem('pd-theme');
+        var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+        document.documentElement.dataset.theme = theme;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#1e1f22');
+      })();
+    </script>
+  </head>
+  <body>
+    <project-dashboard-app></project-dashboard-app>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
