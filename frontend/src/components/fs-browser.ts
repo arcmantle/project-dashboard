@@ -251,7 +251,9 @@ export class FsBrowser extends LitElement {
           >
             Home
           </button>
-          <span class="path-text" title=${this.currentPath}>${this.currentPath}</span>
+          <span class="path-text" title=${this.currentPath === '__drives__' ? 'Drives' : this.currentPath}>
+            ${this.currentPath === '__drives__' ? 'Drives' : this.currentPath}
+          </span>
         </div>
 
         <div class="filter-row">
@@ -264,7 +266,7 @@ export class FsBrowser extends LitElement {
               this.filter = (e.target as HTMLInputElement).value;
             }}
           />
-          ${this.mode === 'folder' && this.currentPath
+          ${this.mode === 'folder' && this.currentPath && this.currentPath !== '__drives__'
             ? html`
                 <button
                   type="button"

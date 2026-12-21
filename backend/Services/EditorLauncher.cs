@@ -5,13 +5,32 @@ namespace ProjectDashboard.Api.Services;
 
 public sealed class EditorLauncher
 {
-    private static readonly string[] ExtraSearchDirs =
-    [
-        "/usr/local/bin",
-        "/opt/homebrew/bin",
-        "/Applications/Visual Studio Code.app/Contents/Resources/app/bin",
-        "/Applications/Cursor.app/Contents/Resources/app/bin"
-    ];
+    private static IEnumerable<string> GetExtraSearchDirs()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            var programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+
+            return new[]
+            {
+                Path.Combine(localAppData, "Programs", "Microsoft VS Code", "bin"),
+                Path.Combine(programFiles, "Microsoft VS Code", "bin"),
+                Path.Combine(programFilesX86, "Microsoft VS Code", "bin"),
+                Path.Combine(localAppData, "Programs", "cursor", "resources", "app", "bin"),
+                Path.Combine(localAppData, "Programs", "Zed", "bin")
+            }.Where(d => !string.IsNullOrWhiteSpace(d));
+        }
+
+        return
+        [
+            "/usr/local/bin",
+            "/opt/homebrew/bin",
+            "/Applications/Visual Studio Code.app/Contents/Resources/app/bin",
+            "/Applications/Cursor.app/Contents/Resources/app/bin"
+        ];
+    }
 
     public (bool Success, string? Error, string? FallbackUri) Open(ProjectItem project, EditorConfig editor)
     {
@@ -62,14 +81,25 @@ public sealed class EditorLauncher
 
         try
         {
+            var isWindowsBatch = OperatingSystem.IsWindows() &&
+                (executable.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase) ||
+                 executable.EndsWith(".bat", StringComparison.OrdinalIgnoreCase));
+
             var startInfo = new ProcessStartInfo
             {
-                FileName = executable,
+                FileName = isWindowsBatch ? "cmd.exe" : executable,
                 UseShellExecute = false,
                 RedirectStandardError = false,
                 RedirectStandardOutput = false,
                 CreateNoWindow = true
             };
+
+            if (isWindowsBatch)
+            {
+                startInfo.ArgumentList.Add("/d");
+                startInfo.ArgumentList.Add("/c");
+                startInfo.ArgumentList.Add(executable);
+            }
 
             foreach (var token in tokens)
             {
@@ -93,22 +123,38 @@ public sealed class EditorLauncher
         }
 
         var trimmed = command.Trim();
+        var extensions = OperatingSystem.IsWindows()
+            ? (Path.HasExtension(trimmed) ? new[] { "" } : new[] { ".cmd", ".exe", ".bat", "" })
+            : new[] { "" };
+
         if (Path.IsPathRooted(trimmed))
         {
-            return File.Exists(trimmed) ? trimmed : null;
+            foreach (var ext in extensions)
+            {
+                var candidate = trimmed + ext;
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
+            }
+
+            return null;
         }
 
         var pathEnv = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
         var dirs = pathEnv.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-            .Concat(ExtraSearchDirs)
-            .Distinct(StringComparer.Ordinal);
+            .Concat(GetExtraSearchDirs())
+            .Distinct(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 
         foreach (var dir in dirs)
         {
-            var candidate = Path.Combine(dir, trimmed);
-            if (File.Exists(candidate))
+            foreach (var ext in extensions)
             {
-                return candidate;
+                var candidate = Path.Combine(dir, trimmed + ext);
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
             }
         }
 
@@ -131,11 +177,13 @@ public sealed class EditorLauncher
 
         if (project.Type == ProjectType.Ssh)
         {
-            var cleanRemote = resolvedPath.StartsWith('/') ? resolvedPath : $"/{resolvedPath}";
+            var normalizedRemote = resolvedPath.Replace('\\', '/');
+            var cleanRemote = normalizedRemote.StartsWith('/') ? normalizedRemote : $"/{normalizedRemote}";
             return $"{scheme}://vscode-remote/ssh-remote+{Uri.EscapeDataString(host)}{cleanRemote}";
         }
 
-        return $"{scheme}://file/{resolvedPath.TrimStart('/')}";
+        var normalizedLocal = resolvedPath.Replace('\\', '/').TrimStart('/');
+        return $"{scheme}://file/{normalizedLocal}";
     }
 
     private static IEnumerable<string> SplitArgsTemplate(string template)

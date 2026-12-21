@@ -30,7 +30,9 @@ public sealed class DashboardStore
             var xdgConfig = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
             var configBase = !string.IsNullOrWhiteSpace(xdgConfig)
                 ? xdgConfig
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
+                : OperatingSystem.IsWindows()
+                    ? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)
+                    : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
             StorePath = Path.Combine(configBase, "project-dashboard", "dashboard.json");
         }
 

@@ -36,9 +36,28 @@ public sealed class FileSystemService
         return (true, isGit, branch);
     }
 
+    private const string DrivesSentinel = "__drives__";
+
     public FileSystemListResponse ListDirectory(string? requestedPath, string? mode)
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+        if (OperatingSystem.IsWindows() &&
+            string.Equals(requestedPath, DrivesSentinel, StringComparison.Ordinal))
+        {
+            var drives = DriveInfo.GetDrives()
+                .Where(d => d.IsReady)
+                .Select(d => new FileSystemEntry(
+                    string.IsNullOrWhiteSpace(d.VolumeLabel) ? d.Name : $"{d.Name} ({d.VolumeLabel})",
+                    d.RootDirectory.FullName,
+                    true,
+                    false,
+                    false))
+                .ToList();
+
+            return new FileSystemListResponse(DrivesSentinel, null, home, drives);
+        }
+
         var defaultPath = Directory.Exists(Path.Combine(home, "Developer"))
             ? Path.Combine(home, "Developer")
             : home;
@@ -55,7 +74,8 @@ public sealed class FileSystemService
         }
 
         var fullTarget = Path.GetFullPath(target);
-        var parent = Directory.GetParent(fullTarget)?.FullName;
+        var parent = Directory.GetParent(fullTarget)?.FullName
+            ?? (OperatingSystem.IsWindows() ? DrivesSentinel : null);
         var includeFiles = string.Equals(mode, "file", StringComparison.OrdinalIgnoreCase);
 
         var entries = new List<FileSystemEntry>();
