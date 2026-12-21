@@ -275,11 +275,11 @@ export class ProjectCard extends LitElement {
               ✎
             </button>
           </pd-tooltip>
-          <pd-tooltip text="Delete project">
+          <pd-tooltip text="Remove from dashboard">
             <button
               type="button"
               class="icon-btn danger"
-              aria-label="Delete project"
+              aria-label="Remove from dashboard"
               @click=${(e: Event) => {
                 e.stopPropagation();
                 this.dispatchEvent(

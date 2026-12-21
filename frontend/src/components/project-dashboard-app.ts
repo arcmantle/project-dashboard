@@ -544,7 +544,7 @@ export class ProjectDashboardApp extends LitElement {
 
   private async handleDeleteProject(e: CustomEvent<{ project: ProjectView }>) {
     const project = e.detail.project;
-    if (!window.confirm(`Remove "${project.name}" from the dashboard?`)) {
+    if (!window.confirm(`Remove "${project.name}" from the dashboard? Local files are not affected.`)) {
       return;
     }
     try {
