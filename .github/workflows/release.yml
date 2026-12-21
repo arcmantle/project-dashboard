@@ -67,12 +67,17 @@ jobs:
           dotnet pack --configuration Release -p:Version=${{ steps.ver.outputs.version }} --output ../dist
 
       - name: Push to NuGet (when NUGET_API_KEY is configured)
-        if: ${{ secrets.NUGET_API_KEY != '' }}
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
         run: |
-          dotnet nuget push dist/*.nupkg \
-            --api-key "${{ secrets.NUGET_API_KEY }}" \
-            --source https://api.nuget.org/v3/index.json \
-            --skip-duplicate
+          if [ -n "$NUGET_API_KEY" ]; then
+            dotnet nuget push dist/*.nupkg \
+              --api-key "$NUGET_API_KEY" \
+              --source https://api.nuget.org/v3/index.json \
+              --skip-duplicate
+          else
+            echo "NUGET_API_KEY is not configured; skipping NuGet push."
+          fi
 
       - name: Upload .nupkg artifact
         uses: actions/upload-artifact@v4
