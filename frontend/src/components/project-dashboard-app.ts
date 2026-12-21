@@ -328,7 +328,7 @@ export class ProjectDashboardApp extends LitElement {
 
     .cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(285px, 1fr));
       gap: 12px;
       border-radius: 8px;
       transition: outline-color 0.12s ease;

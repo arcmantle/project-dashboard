@@ -68,16 +68,26 @@ export class ProjectCard extends LitElement {
     }
 
     .actions {
+      position: absolute;
+      top: 10px;
+      right: 10px;
       display: flex;
       gap: 4px;
+      padding-left: 8px;
+      background: linear-gradient(90deg, transparent, var(--bg-card-hover) 24%);
       opacity: 0;
       transition: opacity 0.12s ease;
-      flex-shrink: 0;
+      z-index: 2;
     }
 
     .card:hover .actions,
     .card:focus-within .actions {
       opacity: 1;
+    }
+
+    .card:hover .badges,
+    .card:focus-within .badges {
+      opacity: 0;
     }
 
     .icon-btn {
@@ -120,8 +130,6 @@ export class ProjectCard extends LitElement {
     .meta {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
       color: var(--text-muted);
       font-size: 12px;
       min-width: 0;
@@ -140,8 +148,9 @@ export class ProjectCard extends LitElement {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      min-width: 0;
-      flex: 1;
+      direction: rtl;
+      text-align: left;
+      width: 100%;
     }
 
     .badges {
@@ -149,6 +158,7 @@ export class ProjectCard extends LitElement {
       align-items: center;
       gap: 4px;
       flex-shrink: 0;
+      transition: opacity 0.12s ease;
     }
 
     .pill {
@@ -168,16 +178,9 @@ export class ProjectCard extends LitElement {
   `;
 
   private formatDisplayPath(): string {
-    const raw =
-      this.project.type === 'ssh' && this.project.sshHost
-        ? `${this.project.sshHost}:${this.project.path}`
-        : this.project.path;
-
-    const maxLen = 40;
-    if (raw.length <= maxLen) {
-      return raw;
-    }
-    return `...${raw.slice(-(maxLen - 3))}`;
+    return this.project.type === 'ssh' && this.project.sshHost
+      ? `${this.project.sshHost}:${this.project.path}`
+      : this.project.path;
   }
 
   private renderTypeIcon() {
@@ -251,52 +254,49 @@ export class ProjectCard extends LitElement {
       >
         <div class="accent" style="background-color: ${this.project.color || '#d6ad4f'}"></div>
 
+        <div class="actions">
+          <button
+            type="button"
+            class="icon-btn"
+            title="Edit project"
+            @click=${(e: Event) => {
+              e.stopPropagation();
+              this.dispatchEvent(
+                new CustomEvent('edit-project', {
+                  detail: { project: this.project },
+                  bubbles: true,
+                  composed: true
+                })
+              );
+            }}
+          >
+            ✎
+          </button>
+          <button
+            type="button"
+            class="icon-btn danger"
+            title="Delete project"
+            @click=${(e: Event) => {
+              e.stopPropagation();
+              this.dispatchEvent(
+                new CustomEvent('delete-project', {
+                  detail: { project: this.project },
+                  bubbles: true,
+                  composed: true
+                })
+              );
+            }}
+          >
+            ×
+          </button>
+        </div>
+
         <div class="card-top">
           <div class="title-wrap">
             ${this.renderTypeIcon()}
-            <div class="title">${this.project.name}</div>
+            <div class="title" title=${this.project.name}>${this.project.name}</div>
           </div>
 
-          <div class="actions">
-            <button
-              type="button"
-              class="icon-btn"
-              title="Edit project"
-              @click=${(e: Event) => {
-                e.stopPropagation();
-                this.dispatchEvent(
-                  new CustomEvent('edit-project', {
-                    detail: { project: this.project },
-                    bubbles: true,
-                    composed: true
-                  })
-                );
-              }}
-            >
-              ✎
-            </button>
-            <button
-              type="button"
-              class="icon-btn danger"
-              title="Delete project"
-              @click=${(e: Event) => {
-                e.stopPropagation();
-                this.dispatchEvent(
-                  new CustomEvent('delete-project', {
-                    detail: { project: this.project },
-                    bubbles: true,
-                    composed: true
-                  })
-                );
-              }}
-            >
-              ×
-            </button>
-          </div>
-        </div>
-
-        <div class="meta">
-          <span class="path" title=${this.project.path}>${this.formatDisplayPath()}</span>
           ${this.project.gitBranch || !this.project.exists || this.project.type === 'ssh'
             ? html`
                 <div class="badges">
@@ -308,6 +308,12 @@ export class ProjectCard extends LitElement {
                 </div>
               `
             : null}
+        </div>
+
+        <div class="meta">
+          <span class="path" title=${this.formatDisplayPath()}>
+            <bdi>${this.formatDisplayPath()}</bdi>
+          </span>
         </div>
       </div>
     `;
