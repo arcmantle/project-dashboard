@@ -11,6 +11,7 @@ export class ProjectCard extends LitElement {
   static styles = css`
     :host {
       display: block;
+      height: 100%;
     }
 
     .card {
@@ -21,12 +22,21 @@ export class ProjectCard extends LitElement {
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      padding: 15px 14px 13px;
+      gap: 9px;
+      padding: 14px 14px 11px;
+      height: 100%;
+      box-sizing: border-box;
       border: 1px solid var(--border-subtle);
       box-shadow: var(--shadow-card);
       transition: transform 0.12s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
       user-select: none;
+    }
+
+    .header-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
     }
 
     .card:hover {
@@ -84,11 +94,6 @@ export class ProjectCard extends LitElement {
     .card:hover .actions,
     .card:focus-within .actions {
       opacity: 1;
-    }
-
-    .card:hover .badges,
-    .card:focus-within .badges {
-      opacity: 0;
     }
 
     .icon-btn {
@@ -154,22 +159,60 @@ export class ProjectCard extends LitElement {
       width: 100%;
     }
 
-    .badges {
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+      min-width: 0;
+    }
+
+    .branch-info {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      flex: 1 1 auto;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+
+    .branch-icon {
+      flex-shrink: 0;
+      width: 12px;
+      height: 12px;
+      opacity: 0.75;
+    }
+
+    .branch-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .status-pills {
       display: inline-flex;
       align-items: center;
       gap: 4px;
       flex-shrink: 0;
-      transition: opacity 0.12s ease;
     }
 
     .pill {
       background: var(--bg-pill);
       border: 1px solid var(--border-subtle);
-      border-radius: 999px;
-      padding: 1px 7px;
-      font-size: 10.5px;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
       color: var(--text-secondary);
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .pill.warn {
@@ -296,30 +339,56 @@ export class ProjectCard extends LitElement {
           </pd-tooltip>
         </div>
 
-        <div class="card-top">
-          <div class="title-wrap">
-            ${this.renderTypeIcon()}
-            <div class="title" title=${this.project.name}>${this.project.name}</div>
+        <div class="header-block">
+          <div class="card-top">
+            <div class="title-wrap">
+              ${this.renderTypeIcon()}
+              <div class="title" title=${this.project.name}>${this.project.name}</div>
+            </div>
           </div>
 
-          ${this.project.gitBranch || !this.project.exists || this.project.type === 'ssh'
-            ? html`
-                <div class="badges">
-                  ${this.project.gitBranch
-                    ? html`<span class="pill">${this.project.gitBranch}</span>`
-                    : null}
-                  ${this.project.type === 'ssh' ? html`<span class="pill">SSH</span>` : null}
-                  ${!this.project.exists ? html`<span class="pill warn">Missing</span>` : null}
-                </div>
-              `
-            : null}
+          <div class="meta">
+            <span class="path" title=${this.formatDisplayPath()}>
+              <bdi>${this.formatDisplayPath()}</bdi>
+            </span>
+          </div>
         </div>
 
-        <div class="meta">
-          <span class="path" title=${this.formatDisplayPath()}>
-            <bdi>${this.formatDisplayPath()}</bdi>
-          </span>
-        </div>
+        ${this.project.gitBranch || !this.project.exists || this.project.type === 'ssh'
+          ? html`
+              <div class="footer">
+                ${this.project.gitBranch
+                  ? html`
+                      <span class="branch-info" title=${this.project.gitBranch}>
+                        <svg
+                          class="branch-icon"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <line x1="6" y1="3" x2="6" y2="15"></line>
+                          <circle cx="18" cy="6" r="3"></circle>
+                          <circle cx="6" cy="18" r="3"></circle>
+                          <path d="M18 9a9 9 0 0 1-9 9"></path>
+                        </svg>
+                        <span class="branch-name">${this.project.gitBranch}</span>
+                      </span>
+                    `
+                  : null}
+                ${this.project.type === 'ssh' || !this.project.exists
+                  ? html`
+                      <span class="status-pills">
+                        ${this.project.type === 'ssh' ? html`<span class="pill">SSH</span>` : null}
+                        ${!this.project.exists ? html`<span class="pill warn">Missing</span>` : null}
+                      </span>
+                    `
+                  : null}
+              </div>
+            `
+          : null}
       </div>
     `;
   }
